@@ -1,13 +1,15 @@
 import { Link, useLocation } from "wouter";
-import { 
-  LayoutDashboard, 
-  MapPin, 
-  Users, 
-  Filter, 
-  Bot, 
-  MessageCircle, 
-  Webhook, 
-  Settings 
+import {
+  LayoutDashboard,
+  MapPin,
+  Users,
+  Filter,
+  Bot,
+  MessageCircle,
+  Webhook,
+  Settings,
+  CreditCard,
+  Shield,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +22,8 @@ const navigation = [
   { name: 'Chats', href: '/chats', icon: MessageCircle },
   { name: 'Webhooks', href: '/webhooks', icon: Webhook },
   { name: 'Configurações', href: '/settings', icon: Settings },
+  { name: 'Planos', href: '/plans', icon: CreditCard },
+  { name: 'Admin', href: '/admin', icon: Shield },
 ];
 
 export default function Sidebar() {
@@ -31,13 +35,13 @@ export default function Sidebar() {
         <h1 className="text-xl font-bold text-white" data-testid="text-logo">LeadPro</h1>
         <p className="text-gray-300 text-sm mt-1" data-testid="text-tagline">Prospecção com IA</p>
       </div>
-      
+
       <nav className="mt-6">
         <div className="px-4 space-y-2">
           {navigation.map((item) => {
             const isActive = location === item.href;
             const Icon = item.icon;
-            
+
             return (
               <Link
                 key={item.name}

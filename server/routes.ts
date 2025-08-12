@@ -319,6 +319,146 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin routes
+  app.get('/api/admin/check', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const adminUser = await storage.getAdminUser(userId);
+      
+      if (adminUser && adminUser.isActive) {
+        res.json({ isAdmin: true, role: adminUser.role });
+      } else {
+        res.status(403).json({ message: "Access denied" });
+      }
+    } catch (error) {
+      console.error("Error checking admin status:", error);
+      res.status(500).json({ message: "Failed to check admin status" });
+    }
+  });
+
+  app.get('/api/admin/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const adminUser = await storage.getAdminUser(userId);
+      
+      if (!adminUser || !adminUser.isActive) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const stats = await storage.getAdminStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching admin stats:", error);
+      res.status(500).json({ message: "Failed to fetch stats" });
+    }
+  });
+
+  // White label routes
+  app.get('/api/admin/whitelabel', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const adminUser = await storage.getAdminUser(userId);
+      
+      if (!adminUser || !adminUser.isActive) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const config = await storage.getWhitelabelConfig();
+      res.json(config);
+    } catch (error) {
+      console.error("Error fetching whitelabel config:", error);
+      res.status(500).json({ message: "Failed to fetch whitelabel config" });
+    }
+  });
+
+  app.post('/api/admin/whitelabel', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const adminUser = await storage.getAdminUser(userId);
+      
+      if (!adminUser || !adminUser.isActive) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const configData = insertOauthConfigSchema.parse(req.body);
+      const config = await storage.upsertWhitelabelConfig(configData);
+      res.json(config);
+    } catch (error) {
+      console.error("Error saving whitelabel config:", error);
+      res.status(500).json({ message: "Failed to save whitelabel config" });
+    }
+  });
+
+  // Plans routes
+  app.get('/api/plans', async (req, res) => {
+    try {
+      const plans = await storage.getActivePlans();
+      res.json(plans);
+    } catch (error) {
+      console.error("Error fetching plans:", error);
+      res.status(500).json({ message: "Failed to fetch plans" });
+    }
+  });
+
+  app.get('/api/subscription', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const subscription = await storage.getUserSubscription(userId);
+      res.json(subscription);
+    } catch (error) {
+      console.error("Error fetching subscription:", error);
+      res.status(500).json({ message: "Failed to fetch subscription" });
+    }
+  });
+
+  // Checkout route
+  app.post('/api/checkout', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { planId } = req.body;
+      
+      const plan = await storage.getSubscriptionPlan(planId);
+      if (!plan) {
+        return res.status(404).json({ message: "Plan not found" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Create checkout session with Asaas
+      const checkoutData = await storage.createAsaasCheckout(userId, planId, user, plan);
+      
+      res.json({
+        checkoutUrl: checkoutData.invoiceUrl,
+        subscriptionId: checkoutData.subscriptionId
+      });
+    } catch (error) {
+      console.error("Error creating checkout:", error);
+      res.status(500).json({ message: "Failed to create checkout" });
+    }
+  });
+
+  // Asaas webhook route
+  app.post('/api/webhooks/asaas', async (req, res) => {
+    try {
+      const webhookData = req.body;
+      
+      // Verify webhook signature (implement based on Asaas documentation)
+      // const isValid = await storage.verifyAsaasWebhook(req.headers, req.body);
+      // if (!isValid) {
+      //   return res.status(401).json({ message: "Invalid webhook signature" });
+      // }
+
+      await storage.handleAsaasWebhook(webhookData);
+      res.json({ received: true });
+    } catch (error) {
+      console.error("Error handling Asaas webhook:", error);
+      res.status(500).json({ message: "Failed to process webhook" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

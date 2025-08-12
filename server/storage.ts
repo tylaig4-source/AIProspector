@@ -4,6 +4,11 @@ import {
   funnelStages,
   leads,
   oauthConfigs,
+  whitelabelConfigs,
+  adminUsers,
+  subscriptionPlans,
+  userSubscriptions,
+  paymentHistory,
   type User,
   type UpsertUser,
   type SearchTemplate,
@@ -12,9 +17,19 @@ import {
   type InsertFunnelStage,
   type Lead,
   type InsertLead,
-  type LeadWithStage,
   type OauthConfig,
   type InsertOauthConfig,
+  type WhitelabelConfig,
+  type InsertWhitelabelConfig,
+  type AdminUser,
+  type InsertAdminUser,
+  type SubscriptionPlan,
+  type InsertSubscriptionPlan,
+  type UserSubscription,
+  type InsertUserSubscription,
+  type PaymentHistory,
+  type InsertPaymentHistory,
+  type LeadWithStage
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, sql } from "drizzle-orm";
@@ -46,6 +61,28 @@ export interface IStorage {
   // OAuth operations
   getOauthConfig(userId: string, provider: string): Promise<OauthConfig | undefined>;
   upsertOauthConfig(userId: string, config: InsertOauthConfig): Promise<OauthConfig>;
+
+  // WhiteLabel operations
+  getWhitelabelConfig(userId: string): Promise<WhitelabelConfig | undefined>;
+  upsertWhitelabelConfig(userId: string, config: InsertWhitelabelConfig): Promise<WhitelabelConfig>;
+
+  // Admin User operations
+  getAdminUser(id: string): Promise<AdminUser | undefined>;
+  upsertAdminUser(user: InsertAdminUser): Promise<AdminUser>;
+
+  // Subscription Plan operations
+  getSubscriptionPlans(): Promise<SubscriptionPlan[]>;
+  createSubscriptionPlan(plan: InsertSubscriptionPlan): Promise<SubscriptionPlan>;
+  updateSubscriptionPlan(planId: string, plan: Partial<InsertSubscriptionPlan>): Promise<SubscriptionPlan>;
+  deleteSubscriptionPlan(planId: string): Promise<void>;
+
+  // User Subscription operations
+  getUserSubscription(userId: string): Promise<UserSubscription | undefined>;
+  upsertUserSubscription(subscription: InsertUserSubscription): Promise<UserSubscription>;
+
+  // Payment History operations
+  getPaymentHistory(userId: string): Promise<PaymentHistory[]>;
+  createPaymentHistory(payment: InsertPaymentHistory): Promise<PaymentHistory>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -108,7 +145,7 @@ export class DatabaseStorage implements IStorage {
       .select({ maxPosition: sql<number>`COALESCE(MAX(${funnelStages.position}), 0)` })
       .from(funnelStages)
       .where(eq(funnelStages.userId, userId));
-    
+
     const nextPosition = (result[0]?.maxPosition || 0) + 1;
 
     const [newStage] = await db
@@ -180,7 +217,7 @@ export class DatabaseStorage implements IStorage {
     }
 
     const result = await finalQuery;
-    
+
     // Transform result to match LeadWithStage type
     return result.map((row: any) => ({
       id: row.id,
@@ -239,7 +276,7 @@ export class DatabaseStorage implements IStorage {
 
   async bulkCreateLeads(userId: string, leadsData: InsertLead[]): Promise<Lead[]> {
     if (leadsData.length === 0) return [];
-    
+
     const leadsWithUserId = leadsData.map(lead => ({ ...lead, userId }));
     return await db.insert(leads).values(leadsWithUserId).returning();
   }
@@ -266,6 +303,112 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return upsertedConfig;
+  }
+
+  // WhiteLabel operations
+  async getWhitelabelConfig(userId: string): Promise<WhitelabelConfig | undefined> {
+    const [config] = await db
+      .select()
+      .from(whitelabelConfigs)
+      .where(eq(whitelabelConfigs.userId, userId));
+    return config;
+  }
+
+  async upsertWhitelabelConfig(userId: string, config: InsertWhitelabelConfig): Promise<WhitelabelConfig> {
+    const [upsertedConfig] = await db
+      .insert(whitelabelConfigs)
+      .values({ ...config, userId })
+      .onConflictDoUpdate({
+        target: whitelabelConfigs.userId,
+        set: {
+          ...config,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return upsertedConfig;
+  }
+
+  // Admin User operations
+  async getAdminUser(id: string): Promise<AdminUser | undefined> {
+    const [user] = await db.select().from(adminUsers).where(eq(adminUsers.id, id));
+    return user;
+  }
+
+  async upsertAdminUser(user: InsertAdminUser): Promise<AdminUser> {
+    const [upsertedUser] = await db
+      .insert(adminUsers)
+      .values(user)
+      .onConflictDoUpdate({
+        target: adminUsers.id,
+        set: {
+          ...user,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return upsertedUser;
+  }
+
+  // Subscription Plan operations
+  async getSubscriptionPlans(): Promise<SubscriptionPlan[]> {
+    return await db.select().from(subscriptionPlans);
+  }
+
+  async createSubscriptionPlan(plan: InsertSubscriptionPlan): Promise<SubscriptionPlan> {
+    const [newPlan] = await db.insert(subscriptionPlans).values(plan).returning();
+    return newPlan;
+  }
+
+  async updateSubscriptionPlan(planId: string, plan: Partial<InsertSubscriptionPlan>): Promise<SubscriptionPlan> {
+    const [updatedPlan] = await db
+      .update(subscriptionPlans)
+      .set(plan)
+      .where(eq(subscriptionPlans.id, planId))
+      .returning();
+    return updatedPlan;
+  }
+
+  async deleteSubscriptionPlan(planId: string): Promise<void> {
+    await db.delete(subscriptionPlans).where(eq(subscriptionPlans.id, planId));
+  }
+
+  // User Subscription operations
+  async getUserSubscription(userId: string): Promise<UserSubscription | undefined> {
+    const [subscription] = await db
+      .select()
+      .from(userSubscriptions)
+      .where(eq(userSubscriptions.userId, userId));
+    return subscription;
+  }
+
+  async upsertUserSubscription(subscription: InsertUserSubscription): Promise<UserSubscription> {
+    const [upsertedSubscription] = await db
+      .insert(userSubscriptions)
+      .values(subscription)
+      .onConflictDoUpdate({
+        target: userSubscriptions.userId,
+        set: {
+          ...subscription,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return upsertedSubscription;
+  }
+
+  // Payment History operations
+  async getPaymentHistory(userId: string): Promise<PaymentHistory[]> {
+    return await db
+      .select()
+      .from(paymentHistory)
+      .where(eq(paymentHistory.userId, userId))
+      .orderBy(desc(paymentHistory.createdAt));
+  }
+
+  async createPaymentHistory(payment: InsertPaymentHistory): Promise<PaymentHistory> {
+    const [newPayment] = await db.insert(paymentHistory).values(payment).returning();
+    return newPayment;
   }
 }
 

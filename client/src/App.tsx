@@ -15,6 +15,9 @@ import Automations from "@/pages/Automations";
 import Chats from "@/pages/Chats";
 import Webhooks from "@/pages/Webhooks";
 import Settings from "@/pages/Settings";
+import Plans from "@/pages/Plans";
+import Admin from "@/pages/Admin";
+import AdminWhiteLabel from "@/pages/AdminWhiteLabel";
 import Onboarding from "@/pages/Onboarding";
 import Layout from "@/components/Layout";
 
@@ -46,6 +49,9 @@ function Router() {
           <Route path="/chats" component={Chats} />
           <Route path="/webhooks" component={Webhooks} />
           <Route path="/settings" component={Settings} />
+          <Route path="/plans" component={Plans} />
+          <Route path="/admin" component={Admin} />
+          <Route path="/admin/whitelabel" component={AdminWhiteLabel} />
         </Layout>
       )}
       <Route component={NotFound} />
