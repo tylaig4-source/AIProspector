@@ -1,8 +1,27 @@
 # Overview
 
-LeadPro is a comprehensive B2B lead generation and automation platform that combines Google Maps prospecting, data enrichment, sales funnel management, and AI-powered automation. The platform helps businesses streamline their prospecting process by finding leads through Google Maps searches, enriching contact data automatically, managing leads through customizable sales funnels, and automating outreach across multiple channels.
+LeadPro is a comprehensive B2B lead generation and automation platform that combines Google Maps prospecting, data enrichment, sales funnel management, and AI-powered automation. The platform integrates data collection, analysis, personalized approach customization, and multi-channel execution (WhatsApp, webhooks, AI) to transform prospecting and customer service into an automated, scalable, and intelligent process.
 
-The application serves as an all-in-one solution for sales teams, marketing agencies, and businesses that need to efficiently identify, qualify, and nurture potential customers through intelligent automation and data-driven insights.
+## Target Audience
+- B2B companies focused on active sales
+- Marketing and prospecting agencies  
+- Sales representatives and distributors
+- SaaS, consulting, and startups with recurring sales
+- E-commerces needing to capture and nurture leads before conversion
+
+## Key Problems Solved
+- Manual and inefficient lead research
+- Lack of complete data for contact qualification
+- Generic approaches that reduce conversion
+- Disorganization in commercial follow-up
+- Lost opportunities due to slow first contact
+- Difficulty integrating channels and automations in one system
+
+## Current Implementation Status
+- ✓ Complete project infrastructure with PostgreSQL, authentication, and routing
+- ✓ Core pages: Dashboard, Google Maps Search, Leads, Funnel, Automations, Chats, Webhooks, Settings
+- ✓ Database schema for leads, funnel stages, search templates, and user management
+- → Next: Implement core functionalities and onboarding experience
 
 # User Preferences
 

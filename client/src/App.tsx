@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
+import { useOnboarding } from "@/hooks/useOnboarding";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
 import Dashboard from "@/pages/Dashboard";
@@ -14,12 +15,14 @@ import Automations from "@/pages/Automations";
 import Chats from "@/pages/Chats";
 import Webhooks from "@/pages/Webhooks";
 import Settings from "@/pages/Settings";
+import Onboarding from "@/pages/Onboarding";
 import Layout from "@/components/Layout";
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { hasCompletedOnboarding, isLoading: onboardingLoading } = useOnboarding();
 
-  if (isLoading) {
+  if (authLoading || onboardingLoading) {
     return (
       <div className="min-h-screen w-full flex items-center justify-center bg-neutral">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-secondary"></div>
@@ -31,6 +34,8 @@ function Router() {
     <Switch>
       {!isAuthenticated ? (
         <Route path="/" component={Landing} />
+      ) : !hasCompletedOnboarding ? (
+        <Route path="*" component={Onboarding} />
       ) : (
         <Layout>
           <Route path="/" component={Dashboard} />

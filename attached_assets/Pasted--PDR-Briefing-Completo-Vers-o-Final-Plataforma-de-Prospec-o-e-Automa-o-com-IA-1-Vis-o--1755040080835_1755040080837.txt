@@ -1,0 +1,264 @@
+📄 PDR + Briefing Completo (Versão Final) — Plataforma de Prospecção e Automação com IA
+
+1. Visão Geral
+Plataforma all-in-one para prospecção de leads via Google Maps, enriquecimento de dados, gestão de funil de vendas e automações inteligentes com IA.
+ O sistema integra coleta de dados, análise, personalização de abordagem e execução de fluxos multicanal (WhatsApp, webhooks, IA), permitindo ao usuário transformar prospecção e atendimento em um processo automatizado, escalável e inteligente.
+
+2. Público-Alvo
+Empresas B2B com foco em vendas ativas.
+
+
+Agências de marketing e prospecção.
+
+
+Representantes comerciais e distribuidores.
+
+
+SaaS, consultorias e startups com vendas recorrentes.
+
+
+E-commerces que precisam captar e nutrir leads antes da conversão.
+
+
+
+3. Problemas que Resolve
+Pesquisa manual e ineficiente de leads.
+
+
+Falta de dados completos para qualificar contatos.
+
+
+Abordagens genéricas que reduzem conversão.
+
+
+Desorganização no acompanhamento comercial.
+
+
+Perda de oportunidades por lentidão no primeiro contato.
+
+
+Dificuldade em integrar canais e automações num só sistema.
+
+
+
+4. Solução Oferecida
+Busca avançada no Google Maps com filtros e modelos salvos.
+
+
+Enriquecimento automático de dados com IA e webscraping (sites e redes sociais).
+
+
+Funil de vendas visual com movimentação automática e sugestões de abordagem por IA.
+
+
+Fluxos de automação multiformato (texto, imagem, vídeo, áudio, arquivo, IA).
+
+
+Gestão de canais de comunicação (Evolution API, API Oficial WhatsApp).
+
+
+Chat unificado com IA e intervenção manual.
+
+
+Integrações externas via webhooks com logs detalhados.
+
+
+
+5. Diferenciais Competitivos
+Filtros ultra segmentados no Google Maps.
+
+
+Modelos salvos para buscas frequentes.
+
+
+Webscraping inteligente também para redes sociais.
+
+
+Scripts de abordagem personalizados por IA para cada canal.
+
+
+Condições lógicas em automações (“Se… então…”).
+
+
+Multiworkspace com permissões por usuário.
+
+
+Logs de webhooks para diagnóstico.
+
+
+Teste de conexão e múltiplos números por canal.
+
+
+
+6. Objetivos Estratégicos
+MVP: Pesquisa no Google Maps + enriquecimento + funil básico.
+
+
+Beta: Automação, IA de abordagem, integração Evolution API.
+
+
+Escala: Canais adicionais, relatórios avançados, multiworkspace.
+
+
+
+7. Funcionalidades-Chave
+Pesquisa no Google Maps
+
+
+Filtros: categoria, localização, raio, avaliação mínima, reviews.
+
+
+Modelos salvos de busca.
+
+
+Autenticação OAuth com status de conexão e reconexão.
+
+
+Enriquecimento de Dados
+
+
+Nome, telefone, site, e-mail, redes sociais.
+
+
+Webscraping via Jina.ai para sites e links sociais.
+
+
+Limpeza e deduplicação automática.
+
+
+Funil de Vendas com IA
+
+
+Etapas configuráveis.
+
+
+Sugestão de abordagem por IA com base no enriquecimento.
+
+
+Scripts adaptados por canal.
+
+
+Movimentação automática via gatilhos.
+
+
+Automações
+
+
+Gatilhos: novo lead, mudança de etapa, webhook.
+
+
+Ações: mídia, texto, arquivos, agente IA.
+
+
+Condições lógicas (“Se e-mail disponível, enviar e-mail; senão, WhatsApp”).
+
+
+Webhooks
+
+
+Cadastro de endpoints.
+
+
+Envio de leads para automações.
+
+
+Logs de chamadas para depuração.
+
+
+Canais
+
+
+Evolution API (WhatsApp não oficial).
+
+
+API Oficial WhatsApp (em breve).
+
+
+Múltiplos números por workspace.
+
+
+Teste de conexão antes de ativar.
+
+
+Chats
+
+
+Histórico unificado de conversas.
+
+
+Origem da conversa (IA, automação, humano).
+
+
+Possibilidade de intervenção manual em tempo real.
+
+
+Configurações
+
+
+Ajustes gerais da plataforma.
+
+
+Gerenciamento de OAuth, tokens e webhooks.
+
+
+Permissões por usuário.
+
+
+
+8. Roadmap de Execução
+Fase 1 — Fundamentos & Integrações Base
+Login e controle de acesso.
+
+
+Tela de configurações com OAuth Google Maps.
+
+
+Backend com API centralizada e segura.
+
+
+Fase 2 — Pesquisa e Enriquecimento
+Busca no Google Maps com filtros e modelos salvos.
+
+
+Enriquecimento de dados via Jina.ai.
+
+
+Deduplicação e padronização automática.
+
+
+Fase 3 — Funil com IA
+Etapas configuráveis.
+
+
+Sugestões de abordagem por IA.
+
+
+Scripts por canal.
+
+
+Fase 4 — Automações
+Criação de fluxos com gatilhos, ações e condições.
+
+
+Integração com canais de envio.
+
+
+Fase 5 — Chats e Canais
+Lista de conversas unificada.
+
+
+Integração Evolution API.
+
+
+Teste de conexão e múltiplos números.
+
+
+Fase 6 — Escala e Relatórios
+Multiworkspace.
+
+
+Permissões avançadas.
+
+
+Relatórios e métricas de conversão.
+
