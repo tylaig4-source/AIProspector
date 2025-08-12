@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
+import { useOnboarding } from "@/hooks/useOnboarding";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,6 +57,7 @@ const ONBOARDING_STEPS = [
 
 export default function Onboarding() {
   const [, setLocation] = useLocation();
+  const { completeOnboarding: completeOnboardingHook } = useOnboarding();
   const [currentStep, setCurrentStep] = useState(0);
   const [formData, setFormData] = useState({
     gmapsKey: '',
@@ -80,8 +82,8 @@ export default function Onboarding() {
   };
 
   const completeOnboarding = () => {
-    // Save onboarding completion to localStorage
-    localStorage.setItem('onboarding_completed', 'true');
+    // Use the hook function to properly update state and localStorage
+    completeOnboardingHook();
     setLocation('/');
   };
 
