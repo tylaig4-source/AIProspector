@@ -363,17 +363,16 @@ export default function Leads() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6" data-testid="page-leads">
-      <div className="mb-8">
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-2" data-testid="text-page-title">
-              Gerenciamento de Leads
-            </h1>
-            <p className="text-gray-600" data-testid="text-page-subtitle">
-              Visualize, organize e acompanhe seus leads por etapas do funil
-            </p>
-          </div>
+    <div className="container-padding fade-in" data-testid="page-leads">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title" data-testid="text-page-title">
+            Gerenciamento de Leads
+          </h1>
+          <p className="page-subtitle" data-testid="text-page-subtitle">
+            Visualize, organize e acompanhe seus leads por etapas do funil
+          </p>
+        </div>
           
           <div className="flex items-center space-x-4">
             {/* View Mode Toggle */}
@@ -394,12 +393,11 @@ export default function Leads() {
               <Download className="mr-2 h-4 w-4" />
               Exportar
             </Button>
-          </div>
         </div>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div className="stats-grid mb-6">
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center">
@@ -478,7 +476,7 @@ export default function Leads() {
       {/* Content */}
       {viewMode === 'table' ? (
         <LeadTable 
-          leads={filteredLeads}
+          leads={filteredLeads as any}
           onEnrichSelected={handleEnrichSelected}
           isEnriching={enrichMutation.isPending}
         />
