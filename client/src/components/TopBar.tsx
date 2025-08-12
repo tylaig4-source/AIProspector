@@ -7,9 +7,9 @@ export default function TopBar() {
 
   if (!isAuthenticated || !user) return null;
 
-  const displayName = user.firstName && user.lastName 
-    ? `${user.firstName} ${user.lastName}`
-    : user.email || 'Usuário';
+  const displayName = (user as any)?.firstName && (user as any)?.lastName 
+    ? `${(user as any).firstName} ${(user as any).lastName}`
+    : (user as any)?.email || 'Usuário';
 
   return (
     <header className="bg-white shadow-sm border-b border-gray-200" data-testid="topbar">
@@ -32,10 +32,10 @@ export default function TopBar() {
                 <Bell className="h-4 w-4 text-gray-400" />
               </Button>
               <div className="flex items-center space-x-2">
-                {user.profileImageUrl ? (
+                {(user as any)?.profileImageUrl ? (
                   <img 
                     className="h-8 w-8 rounded-full object-cover" 
-                    src={user.profileImageUrl}
+                    src={(user as any).profileImageUrl}
                     alt="Profile"
                     data-testid="img-profile"
                   />

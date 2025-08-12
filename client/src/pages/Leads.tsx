@@ -26,10 +26,12 @@ export default function Leads() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: leads = [], isLoading: leadsLoading } = useQuery({
+  const { data: leads, isLoading: leadsLoading } = useQuery({
     queryKey: ['/api/leads'],
     retry: false,
   });
+
+  const leadsArray = Array.isArray(leads) ? leads : [];
 
   const enrichMutation = useMutation({
     mutationFn: async (leadIds: string[]) => {
@@ -94,7 +96,7 @@ export default function Leads() {
       </div>
 
       <LeadTable 
-        leads={leads}
+        leads={leadsArray}
         onEnrichSelected={handleEnrichSelected}
         isEnriching={enrichMutation.isPending}
       />

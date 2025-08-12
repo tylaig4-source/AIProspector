@@ -135,30 +135,75 @@ export class DatabaseStorage implements IStorage {
 
   // Lead operations
   async getLeads(userId: string, options: { stageId?: string; limit?: number; offset?: number } = {}): Promise<LeadWithStage[]> {
-    let query = db
+    let baseQuery = db
       .select({
-        ...leads,
+        // Lead fields
+        id: leads.id,
+        userId: leads.userId,
+        funnelStageId: leads.funnelStageId,
+        name: leads.name,
+        category: leads.category,
+        address: leads.address,
+        location: leads.location,
+        rating: leads.rating,
+        reviewCount: leads.reviewCount,
+        googleMapsUrl: leads.googleMapsUrl,
+        placeId: leads.placeId,
+        phone: leads.phone,
+        website: leads.website,
+        email: leads.email,
+        socialLinks: leads.socialLinks,
+        enrichmentStatus: leads.enrichmentStatus,
+        isActive: leads.isActive,
+        createdAt: leads.createdAt,
+        updatedAt: leads.updatedAt,
+        // Funnel stage fields
         funnelStage: funnelStages,
       })
       .from(leads)
-      .leftJoin(funnelStages, eq(leads.funnelStageId, funnelStages.id))
-      .where(eq(leads.userId, userId));
+      .leftJoin(funnelStages, eq(leads.funnelStageId, funnelStages.id));
 
+    // Apply where conditions
+    let whereConditions = [eq(leads.userId, userId)];
     if (options.stageId) {
-      query = query.where(and(eq(leads.userId, userId), eq(leads.funnelStageId, options.stageId)));
+      whereConditions.push(eq(leads.funnelStageId, options.stageId));
     }
 
-    query = query.orderBy(desc(leads.createdAt));
+    let finalQuery = baseQuery.where(and(...whereConditions)).orderBy(desc(leads.createdAt));
 
     if (options.limit) {
-      query = query.limit(options.limit);
+      finalQuery = finalQuery.limit(options.limit);
     }
 
     if (options.offset) {
-      query = query.offset(options.offset);
+      finalQuery = finalQuery.offset(options.offset);
     }
 
-    return await query;
+    const result = await finalQuery;
+    
+    // Transform result to match LeadWithStage type
+    return result.map((row: any) => ({
+      id: row.id,
+      userId: row.userId,
+      funnelStageId: row.funnelStageId,
+      name: row.name,
+      category: row.category,
+      address: row.address,
+      location: row.location,
+      rating: row.rating,
+      reviewCount: row.reviewCount,
+      googleMapsUrl: row.googleMapsUrl,
+      placeId: row.placeId,
+      phone: row.phone,
+      website: row.website,
+      email: row.email,
+      socialLinks: row.socialLinks,
+      enrichmentStatus: row.enrichmentStatus,
+      isActive: row.isActive,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      funnelStage: row.funnelStage,
+    }));
   }
 
   async createLead(userId: string, lead: InsertLead): Promise<Lead> {

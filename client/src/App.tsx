@@ -10,6 +10,10 @@ import Dashboard from "@/pages/Dashboard";
 import GoogleMapsSearch from "@/pages/GoogleMapsSearch";
 import Leads from "@/pages/Leads";
 import Funnel from "@/pages/Funnel";
+import Automations from "@/pages/Automations";
+import Chats from "@/pages/Chats";
+import Webhooks from "@/pages/Webhooks";
+import Settings from "@/pages/Settings";
 import Layout from "@/components/Layout";
 
 function Router() {
@@ -33,6 +37,10 @@ function Router() {
           <Route path="/google-maps" component={GoogleMapsSearch} />
           <Route path="/leads" component={Leads} />
           <Route path="/funnel" component={Funnel} />
+          <Route path="/automations" component={Automations} />
+          <Route path="/chats" component={Chats} />
+          <Route path="/webhooks" component={Webhooks} />
+          <Route path="/settings" component={Settings} />
         </Layout>
       )}
       <Route component={NotFound} />

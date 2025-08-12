@@ -50,10 +50,10 @@ export default function Dashboard() {
     );
   }
 
-  const totalLeads = leads?.length || 0;
-  const totalStages = funnelStages?.length || 0;
-  const enrichedLeads = leads?.filter((lead: any) => lead.enrichmentStatus === 'completed').length || 0;
-  const pendingLeads = leads?.filter((lead: any) => lead.enrichmentStatus === 'pending').length || 0;
+  const totalLeads = Array.isArray(leads) ? leads.length : 0;
+  const totalStages = Array.isArray(funnelStages) ? funnelStages.length : 0;
+  const enrichedLeads = Array.isArray(leads) ? leads.filter((lead: any) => lead.enrichmentStatus === 'completed').length : 0;
+  const pendingLeads = Array.isArray(leads) ? leads.filter((lead: any) => lead.enrichmentStatus === 'pending').length : 0;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6" data-testid="page-dashboard">

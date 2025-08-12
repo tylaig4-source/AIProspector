@@ -67,10 +67,12 @@ export default function Funnel() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: stages = [], isLoading: stagesLoading } = useQuery({
+  const { data: stages, isLoading: stagesLoading } = useQuery({
     queryKey: ['/api/funnel-stages'],
     retry: false,
   });
+
+  const stagesArray = Array.isArray(stages) ? stages : [];
 
   const form = useForm<StageFormData>({
     resolver: zodResolver(stageFormSchema),
@@ -315,7 +317,7 @@ export default function Funnel() {
         </div>
       </div>
 
-      {stages.length === 0 ? (
+      {stagesArray.length === 0 ? (
         <Card data-testid="card-empty-state">
           <CardContent className="py-12 text-center">
             <div className="mx-auto w-24 h-24 mb-4 text-gray-300">
@@ -343,7 +345,7 @@ export default function Funnel() {
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {stages.map((stage: FunnelStage, index: number) => (
+          {stagesArray.map((stage: FunnelStage, index: number) => (
             <Card key={stage.id} className="relative" data-testid={`card-stage-${stage.id}`}>
               <CardHeader className="pb-3">
                 <div className="flex justify-between items-start">

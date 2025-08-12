@@ -154,6 +154,7 @@ export const insertSearchTemplateSchema = createInsertSchema(searchTemplates).om
 export const insertFunnelStageSchema = createInsertSchema(funnelStages).omit({
   id: true,
   userId: true,
+  position: true,
   createdAt: true,
 });
 
