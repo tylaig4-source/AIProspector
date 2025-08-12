@@ -380,7 +380,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      const configData = insertOauthConfigSchema.parse(req.body);
+      const configData = req.body;
       const config = await storage.upsertWhitelabelConfig(configData);
       res.json(config);
     } catch (error) {

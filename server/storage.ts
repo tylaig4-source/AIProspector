@@ -306,20 +306,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   // WhiteLabel operations
-  async getWhitelabelConfig(userId: string): Promise<WhitelabelConfig | undefined> {
+  async getWhitelabelConfig(): Promise<WhitelabelConfig | undefined> {
     const [config] = await db
       .select()
       .from(whitelabelConfigs)
-      .where(eq(whitelabelConfigs.userId, userId));
+      .where(eq(whitelabelConfigs.isActive, true))
+      .limit(1);
     return config;
   }
 
-  async upsertWhitelabelConfig(userId: string, config: InsertWhitelabelConfig): Promise<WhitelabelConfig> {
+  async upsertWhitelabelConfig(config: InsertWhitelabelConfig): Promise<WhitelabelConfig> {
     const [upsertedConfig] = await db
       .insert(whitelabelConfigs)
-      .values({ ...config, userId })
+      .values(config)
       .onConflictDoUpdate({
-        target: whitelabelConfigs.userId,
+        target: whitelabelConfigs.id,
         set: {
           ...config,
           updatedAt: new Date(),
@@ -330,8 +331,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Admin User operations
-  async getAdminUser(id: string): Promise<AdminUser | undefined> {
-    const [user] = await db.select().from(adminUsers).where(eq(adminUsers.id, id));
+  async getAdminUser(userId: string): Promise<AdminUser | undefined> {
+    const [user] = await db.select().from(adminUsers).where(eq(adminUsers.userId, userId));
     return user;
   }
 
@@ -409,6 +410,46 @@ export class DatabaseStorage implements IStorage {
   async createPaymentHistory(payment: InsertPaymentHistory): Promise<PaymentHistory> {
     const [newPayment] = await db.insert(paymentHistory).values(payment).returning();
     return newPayment;
+  }
+
+  // Additional methods for admin functionality
+  async getActivePlans(): Promise<SubscriptionPlan[]> {
+    return await db
+      .select()
+      .from(subscriptionPlans)
+      .where(eq(subscriptionPlans.isActive, true))
+      .orderBy(subscriptionPlans.position);
+  }
+
+  async getSubscriptionPlan(planId: string): Promise<SubscriptionPlan | undefined> {
+    const [plan] = await db
+      .select()
+      .from(subscriptionPlans)
+      .where(eq(subscriptionPlans.id, planId));
+    return plan;
+  }
+
+  async getAdminStats(): Promise<any> {
+    // Mock stats for now
+    return {
+      totalUsers: 0,
+      activeSubscriptions: 0,
+      monthlyRevenue: 0,
+      totalRevenue: 0,
+    };
+  }
+
+  async createAsaasCheckout(userId: string, planId: string, user: any, plan: any): Promise<any> {
+    // Mock Asaas integration - implement real integration later
+    return {
+      invoiceUrl: 'https://sandbox.asaas.com/invoice/mock',
+      subscriptionId: 'mock_subscription_id'
+    };
+  }
+
+  async handleAsaasWebhook(webhookData: any): Promise<void> {
+    // Handle Asaas webhooks - implement later
+    console.log('Received Asaas webhook:', webhookData);
   }
 }
 
