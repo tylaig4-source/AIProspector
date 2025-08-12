@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -7,341 +6,508 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
 import { 
-  Upload,
-  Eye,
-  Save,
-  RotateCcw,
-  Palette
+  Palette, 
+  Upload, 
+  Save, 
+  Eye, 
+  Settings, 
+  Globe, 
+  Smartphone,
+  Monitor,
+  Tablet,
+  RefreshCw,
+  Crown
 } from "lucide-react";
-import { WhitelabelConfig } from "@shared/schema";
+import { isUnauthorizedError } from "@/lib/authUtils";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
-export default function AdminWhiteLabelPage() {
+interface WhiteLabelConfig {
+  id: string;
+  companyName: string;
+  logoUrl?: string;
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
+  isActive: boolean;
+  customDomain?: string;
+  faviconUrl?: string;
+  loginBackgroundUrl?: string;
+  customCss?: string;
+}
+
+export default function AdminWhiteLabel() {
   const { toast } = useToast();
-  const { user, isAuthenticated, isLoading } = useAuth();
-  const [config, setConfig] = useState<WhitelabelConfig>({
-    id: '',
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const [config, setConfig] = useState<WhiteLabelConfig>({
+    id: '1',
     companyName: 'LeadPro',
-    logoUrl: null,
     primaryColor: '#3B82F6',
     secondaryColor: '#1E40AF',
     accentColor: '#10B981',
     isActive: true,
-    createdAt: new Date(),
-    updatedAt: new Date(),
+    customDomain: '',
+    faviconUrl: '',
+    loginBackgroundUrl: '',
+    customCss: ''
   });
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-
+  const [previewMode, setPreviewMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  
+  // Redirect to login if not authenticated
   useEffect(() => {
-    if (isAuthenticated && user) {
-      loadWhitelabelConfig();
-    }
-  }, [isAuthenticated, user]);
-
-  const loadWhitelabelConfig = async () => {
-    try {
-      const response = await fetch('/api/admin/whitelabel', {
-        credentials: 'include'
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        setConfig(data);
-      }
-      setIsLoaded(true);
-    } catch (error) {
-      console.error('Error loading whitelabel config:', error);
-      setIsLoaded(true);
-    }
-  };
-
-  const handleSave = async () => {
-    setIsSaving(true);
-    try {
-      const response = await fetch('/api/admin/whitelabel', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify(config),
-      });
-
-      if (response.ok) {
-        const updatedConfig = await response.json();
-        setConfig(updatedConfig);
-        toast({
-          title: "Configuração Salva",
-          description: "As configurações de white label foram atualizadas com sucesso.",
-        });
-      } else {
-        throw new Error('Failed to save configuration');
-      }
-    } catch (error) {
-      console.error('Error saving whitelabel config:', error);
+    if (!isLoading && !isAuthenticated) {
       toast({
-        title: "Erro ao Salvar",
-        description: "Não foi possível salvar as configurações.",
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
         variant: "destructive",
       });
-    } finally {
-      setIsSaving(false);
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 500);
+      return;
+    }
+  }, [isAuthenticated, isLoading, toast]);
+
+  // Check if user is admin
+  useEffect(() => {
+    if (!isLoading && user && user.role !== 'admin') {
+      toast({
+        title: "Acesso Negado",
+        description: "Você precisa ser administrador para acessar esta página.",
+        variant: "destructive",
+      });
+      // Redirect to dashboard
+      window.location.href = "/";
+      return;
+    }
+  }, [isLoading, user, toast]);
+
+  const { data: whiteLabelConfig, isLoading: configLoading } = useQuery({
+    queryKey: ['/api/admin/whitelabel'],
+    retry: false,
+    enabled: !!user && user.role === 'admin'
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async (configData: Partial<WhiteLabelConfig>) => {
+      return apiRequest('PUT', '/api/admin/whitelabel', configData);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Configuração salva",
+        description: "As configurações de white label foram atualizadas com sucesso.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/whitelabel'] });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      
+      toast({
+        title: "Erro ao salvar",
+        description: error.message || "Falha ao salvar as configurações.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSave = () => {
+    saveMutation.mutate(config);
+  };
+
+  const handleColorChange = (colorType: 'primaryColor' | 'secondaryColor' | 'accentColor', value: string) => {
+    setConfig(prev => ({ ...prev, [colorType]: value }));
+    
+    // Apply color change immediately to preview
+    if (colorType === 'primaryColor') {
+      document.documentElement.style.setProperty('--primary', value);
+    } else if (colorType === 'secondaryColor') {
+      document.documentElement.style.setProperty('--secondary', value);
+    } else if (colorType === 'accentColor') {
+      document.documentElement.style.setProperty('--accent', value);
     }
   };
 
-  const handleReset = () => {
-    setConfig({
+  const resetToDefault = () => {
+    const defaultConfig = {
       ...config,
       companyName: 'LeadPro',
-      logoUrl: null,
       primaryColor: '#3B82F6',
       secondaryColor: '#1E40AF',
       accentColor: '#10B981',
+      customDomain: '',
+      faviconUrl: '',
+      loginBackgroundUrl: '',
+      customCss: ''
+    };
+    
+    setConfig(defaultConfig);
+    
+    // Reset CSS variables
+    document.documentElement.style.setProperty('--primary', '#3B82F6');
+    document.documentElement.style.setProperty('--secondary', '#1E40AF');
+    document.documentElement.style.setProperty('--accent', '#10B981');
+    
+    toast({
+      title: "Configuração resetada",
+      description: "As configurações foram restauradas para os valores padrão.",
     });
   };
 
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    // In a real implementation, you would upload to a file storage service
-    // For now, we'll use a placeholder URL
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      setConfig({
-        ...config,
-        logoUrl: e.target?.result as string,
-      });
-    };
-    reader.readAsDataURL(file);
-  };
-
-  if (isLoading || !isLoaded) {
+  if (isLoading || configLoading) {
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="animate-pulse">
           <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
-          <div className="h-64 bg-gray-200 rounded-lg"></div>
+          <div className="h-96 bg-gray-200 rounded-lg"></div>
         </div>
       </div>
     );
   }
 
+  if (!user || user.role !== 'admin') {
+    return null;
+  }
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6" data-testid="page-admin-whitelabel">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">
-          Configuração White Label
-        </h1>
-        <p className="text-gray-600">
-          Personalize a marca, cores e logo da sua plataforma
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Configuration Form */}
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <Palette className="mr-2 h-5 w-5" />
-                Identidade da Marca
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label htmlFor="companyName">Nome da Empresa</Label>
-                <Input
-                  id="companyName"
-                  value={config.companyName}
-                  onChange={(e) => setConfig({...config, companyName: e.target.value})}
-                  placeholder="Digite o nome da sua empresa"
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="logoUpload">Logo da Empresa</Label>
-                <div className="mt-2">
-                  <div className="flex items-center space-x-4">
-                    {config.logoUrl && (
-                      <img 
-                        src={config.logoUrl} 
-                        alt="Logo preview" 
-                        className="w-16 h-16 object-contain border rounded"
-                      />
-                    )}
-                    <div>
-                      <input
-                        id="logoUpload"
-                        type="file"
-                        accept="image/*"
-                        onChange={handleFileUpload}
-                        className="hidden"
-                      />
-                      <Button
-                        variant="outline"
-                        onClick={() => document.getElementById('logoUpload')?.click()}
-                      >
-                        <Upload className="mr-2 h-4 w-4" />
-                        {config.logoUrl ? 'Alterar Logo' : 'Upload Logo'}
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Cores da Interface</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <Label htmlFor="primaryColor">Cor Primária</Label>
-                  <div className="flex items-center space-x-2 mt-1">
-                    <Input
-                      id="primaryColor"
-                      type="color"
-                      value={config.primaryColor}
-                      onChange={(e) => setConfig({...config, primaryColor: e.target.value})}
-                      className="w-12 h-10 p-1 border rounded cursor-pointer"
-                    />
-                    <Input
-                      value={config.primaryColor}
-                      onChange={(e) => setConfig({...config, primaryColor: e.target.value})}
-                      placeholder="#3B82F6"
-                      className="flex-1"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="secondaryColor">Cor Secundária</Label>
-                  <div className="flex items-center space-x-2 mt-1">
-                    <Input
-                      id="secondaryColor"
-                      type="color"
-                      value={config.secondaryColor}
-                      onChange={(e) => setConfig({...config, secondaryColor: e.target.value})}
-                      className="w-12 h-10 p-1 border rounded cursor-pointer"
-                    />
-                    <Input
-                      value={config.secondaryColor}
-                      onChange={(e) => setConfig({...config, secondaryColor: e.target.value})}
-                      placeholder="#1E40AF"
-                      className="flex-1"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="accentColor">Cor de Destaque</Label>
-                  <div className="flex items-center space-x-2 mt-1">
-                    <Input
-                      id="accentColor"
-                      type="color"
-                      value={config.accentColor}
-                      onChange={(e) => setConfig({...config, accentColor: e.target.value})}
-                      className="w-12 h-10 p-1 border rounded cursor-pointer"
-                    />
-                    <Input
-                      value={config.accentColor}
-                      onChange={(e) => setConfig({...config, accentColor: e.target.value})}
-                      placeholder="#10B981"
-                      className="flex-1"
-                    />
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <div className="flex space-x-4">
-            <Button onClick={handleSave} disabled={isSaving}>
-              <Save className="mr-2 h-4 w-4" />
-              {isSaving ? 'Salvando...' : 'Salvar Configurações'}
-            </Button>
-            <Button variant="outline" onClick={handleReset}>
-              <RotateCcw className="mr-2 h-4 w-4" />
+        <div className="flex justify-between items-center">
+          <div>
+            <div className="flex items-center space-x-2 mb-2">
+              <Crown className="h-6 w-6 text-yellow-500" />
+              <h1 className="text-2xl font-bold text-gray-900" data-testid="text-page-title">
+                White Label Admin
+              </h1>
+            </div>
+            <p className="text-gray-600" data-testid="text-page-subtitle">
+              Configure a aparência e identidade visual da plataforma
+            </p>
+          </div>
+          
+          <div className="flex items-center space-x-4">
+            <Button variant="outline" onClick={resetToDefault}>
+              <RefreshCw className="mr-2 h-4 w-4" />
               Resetar
+            </Button>
+            <Button 
+              onClick={handleSave}
+              disabled={saveMutation.isPending}
+            >
+              <Save className="mr-2 h-4 w-4" />
+              Salvar Alterações
             </Button>
           </div>
         </div>
+      </div>
 
-        {/* Preview */}
-        <div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Configuration Panel */}
+        <div className="lg:col-span-1">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center">
-                <Eye className="mr-2 h-5 w-5" />
-                Pré-visualização
+                <Settings className="mr-2 h-5 w-5" />
+                Configurações
               </CardTitle>
             </CardHeader>
             <CardContent>
+              <Tabs defaultValue="brand" className="w-full">
+                <TabsList className="grid w-full grid-cols-3">
+                  <TabsTrigger value="brand">Marca</TabsTrigger>
+                  <TabsTrigger value="colors">Cores</TabsTrigger>
+                  <TabsTrigger value="advanced">Avançado</TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="brand" className="space-y-4 mt-4">
+                  <div>
+                    <Label htmlFor="company-name">Nome da Empresa</Label>
+                    <Input
+                      id="company-name"
+                      value={config.companyName}
+                      onChange={(e) => setConfig(prev => ({ ...prev, companyName: e.target.value }))}
+                      placeholder="Nome da sua empresa"
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="logo-url">URL do Logo</Label>
+                    <Input
+                      id="logo-url"
+                      value={config.logoUrl || ''}
+                      onChange={(e) => setConfig(prev => ({ ...prev, logoUrl: e.target.value }))}
+                      placeholder="https://exemplo.com/logo.png"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      Recomendado: 200x60px, formato PNG/SVG
+                    </p>
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="favicon-url">URL do Favicon</Label>
+                    <Input
+                      id="favicon-url"
+                      value={config.faviconUrl || ''}
+                      onChange={(e) => setConfig(prev => ({ ...prev, faviconUrl: e.target.value }))}
+                      placeholder="https://exemplo.com/favicon.ico"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      Formato ICO, 32x32px
+                    </p>
+                  </div>
+                  
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="is-active"
+                      checked={config.isActive}
+                      onCheckedChange={(checked) => setConfig(prev => ({ ...prev, isActive: checked }))}
+                    />
+                    <Label htmlFor="is-active">Ativar White Label</Label>
+                  </div>
+                </TabsContent>
+                
+                <TabsContent value="colors" className="space-y-4 mt-4">
+                  <div>
+                    <Label htmlFor="primary-color">Cor Primária</Label>
+                    <div className="flex items-center space-x-2">
+                      <Input
+                        id="primary-color"
+                        type="color"
+                        value={config.primaryColor}
+                        onChange={(e) => handleColorChange('primaryColor', e.target.value)}
+                        className="w-16 h-10 p-1"
+                      />
+                      <Input
+                        value={config.primaryColor}
+                        onChange={(e) => handleColorChange('primaryColor', e.target.value)}
+                        placeholder="#3B82F6"
+                        className="flex-1"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="secondary-color">Cor Secundária</Label>
+                    <div className="flex items-center space-x-2">
+                      <Input
+                        id="secondary-color"
+                        type="color"
+                        value={config.secondaryColor}
+                        onChange={(e) => handleColorChange('secondaryColor', e.target.value)}
+                        className="w-16 h-10 p-1"
+                      />
+                      <Input
+                        value={config.secondaryColor}
+                        onChange={(e) => handleColorChange('secondaryColor', e.target.value)}
+                        placeholder="#1E40AF"
+                        className="flex-1"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="accent-color">Cor de Destaque</Label>
+                    <div className="flex items-center space-x-2">
+                      <Input
+                        id="accent-color"
+                        type="color"
+                        value={config.accentColor}
+                        onChange={(e) => handleColorChange('accentColor', e.target.value)}
+                        className="w-16 h-10 p-1"
+                      />
+                      <Input
+                        value={config.accentColor}
+                        onChange={(e) => handleColorChange('accentColor', e.target.value)}
+                        placeholder="#10B981"
+                        className="flex-1"
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <p className="text-sm font-medium text-gray-700 mb-2">Preview das Cores:</p>
+                    <div className="flex space-x-2">
+                      <div 
+                        className="w-6 h-6 rounded border"
+                        style={{ backgroundColor: config.primaryColor }}
+                        title="Primária"
+                      />
+                      <div 
+                        className="w-6 h-6 rounded border"
+                        style={{ backgroundColor: config.secondaryColor }}
+                        title="Secundária"
+                      />
+                      <div 
+                        className="w-6 h-6 rounded border"
+                        style={{ backgroundColor: config.accentColor }}
+                        title="Destaque"
+                      />
+                    </div>
+                  </div>
+                </TabsContent>
+                
+                <TabsContent value="advanced" className="space-y-4 mt-4">
+                  <div>
+                    <Label htmlFor="custom-domain">Domínio Personalizado</Label>
+                    <Input
+                      id="custom-domain"
+                      value={config.customDomain || ''}
+                      onChange={(e) => setConfig(prev => ({ ...prev, customDomain: e.target.value }))}
+                      placeholder="app.suaempresa.com"
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="login-bg">Fundo do Login (URL)</Label>
+                    <Input
+                      id="login-bg"
+                      value={config.loginBackgroundUrl || ''}
+                      onChange={(e) => setConfig(prev => ({ ...prev, loginBackgroundUrl: e.target.value }))}
+                      placeholder="https://exemplo.com/background.jpg"
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="custom-css">CSS Personalizado</Label>
+                    <Textarea
+                      id="custom-css"
+                      value={config.customCss || ''}
+                      onChange={(e) => setConfig(prev => ({ ...prev, customCss: e.target.value }))}
+                      placeholder="/* Seu CSS personalizado aqui */"
+                      className="h-32 font-mono text-sm"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      Use com cuidado. CSS inválido pode quebrar a interface.
+                    </p>
+                  </div>
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Preview Panel */}
+        <div className="lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center">
+                  <Eye className="mr-2 h-5 w-5" />
+                  Preview da Interface
+                </CardTitle>
+                
+                <div className="flex items-center space-x-2">
+                  <Button
+                    variant={previewMode === 'desktop' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setPreviewMode('desktop')}
+                  >
+                    <Monitor className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant={previewMode === 'tablet' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setPreviewMode('tablet')}
+                  >
+                    <Tablet className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant={previewMode === 'mobile' ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setPreviewMode('mobile')}
+                  >
+                    <Smartphone className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
               <div 
-                className="border rounded-lg p-6 space-y-4"
-                style={{
-                  '--primary': config.primaryColor,
-                  '--secondary': config.secondaryColor,
-                  '--accent': config.accentColor,
-                } as React.CSSProperties}
+                className={`mx-auto bg-white border rounded-lg overflow-hidden shadow-lg transition-all ${
+                  previewMode === 'desktop' ? 'w-full h-96' :
+                  previewMode === 'tablet' ? 'w-3/4 h-80' :
+                  'w-1/2 h-96'
+                }`}
               >
-                {/* Mock Header */}
-                <div className="flex items-center justify-between p-4 rounded" 
-                     style={{ backgroundColor: config.primaryColor }}>
-                  <div className="flex items-center space-x-3">
+                {/* Mock Interface Preview */}
+                <div 
+                  className="h-12 flex items-center px-4 text-white"
+                  style={{ backgroundColor: config.primaryColor }}
+                >
+                  <div className="flex items-center space-x-2">
                     {config.logoUrl ? (
-                      <img src={config.logoUrl} alt="Logo" className="h-8 w-8 object-contain" />
+                      <img src={config.logoUrl} alt="Logo" className="h-8 w-auto" />
                     ) : (
-                      <div className="w-8 h-8 bg-white rounded flex items-center justify-center">
-                        <span className="text-sm font-bold" style={{ color: config.primaryColor }}>
-                          {config.companyName.charAt(0)}
-                        </span>
+                      <div className="w-8 h-8 bg-white/20 rounded flex items-center justify-center">
+                        <Globe className="h-4 w-4" />
                       </div>
                     )}
-                    <span className="text-white font-semibold">{config.companyName}</span>
+                    <span className="font-semibold">{config.companyName}</span>
                   </div>
-                  <div className="text-white text-sm">Dashboard</div>
                 </div>
-
-                {/* Mock Buttons */}
-                <div className="space-y-2">
-                  <button 
-                    className="w-full p-3 rounded text-white font-medium"
-                    style={{ backgroundColor: config.primaryColor }}
-                  >
-                    Botão Primário
-                  </button>
-                  <button 
-                    className="w-full p-3 rounded text-white font-medium"
-                    style={{ backgroundColor: config.secondaryColor }}
-                  >
-                    Botão Secundário
-                  </button>
-                  <button 
-                    className="w-full p-3 rounded text-white font-medium"
-                    style={{ backgroundColor: config.accentColor }}
-                  >
-                    Botão de Destaque
-                  </button>
-                </div>
-
-                {/* Mock Card */}
-                <div className="border rounded-lg p-4">
-                  <div className="flex items-center space-x-2 mb-2">
+                
+                <div className="p-6">
+                  <div className="mb-4">
+                    <h2 className="text-xl font-bold text-gray-900 mb-2">Dashboard</h2>
+                    <p className="text-gray-600">Bem-vindo à plataforma {config.companyName}</p>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-4 mb-6">
+                    <div className="p-4 bg-gray-50 rounded-lg">
+                      <div className="text-2xl font-bold text-gray-900">128</div>
+                      <div className="text-sm text-gray-600">Total Leads</div>
+                    </div>
                     <div 
-                      className="w-3 h-3 rounded-full"
+                      className="p-4 rounded-lg text-white"
                       style={{ backgroundColor: config.accentColor }}
-                    ></div>
-                    <span className="font-medium">Card de Exemplo</span>
+                    >
+                      <div className="text-2xl font-bold">45</div>
+                      <div className="text-sm opacity-90">Convertidos</div>
+                    </div>
                   </div>
-                  <p className="text-gray-600 text-sm">
-                    Este é um exemplo de como os cards aparecerão com suas cores personalizadas.
-                  </p>
+                  
+                  <div className="space-y-2">
+                    <Button 
+                      className="w-full"
+                      style={{ 
+                        backgroundColor: config.primaryColor,
+                        borderColor: config.primaryColor 
+                      }}
+                    >
+                      Botão Primário
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      className="w-full"
+                      style={{ 
+                        borderColor: config.secondaryColor,
+                        color: config.secondaryColor 
+                      }}
+                    >
+                      Botão Secundário
+                    </Button>
+                  </div>
                 </div>
+              </div>
+              
+              <div className="mt-4 text-center">
+                <Badge variant="secondary">
+                  Preview em tempo real - {previewMode === 'desktop' ? 'Desktop' : 
+                                           previewMode === 'tablet' ? 'Tablet' : 'Mobile'}
+                </Badge>
               </div>
             </CardContent>
           </Card>
